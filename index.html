@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SLOT SLASHER - スロット・ローグライク</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <!-- トップHUD -->
+    <header id="hud">
+      <div class="hud-group">
+        <span class="badge floor-badge">FLOOR <strong id="floor-num">1</strong></span>
+        <div class="hp-bar-wrap">
+          <div id="hp-bar-fill"></div>
+          <span id="hp-text">HP 100 / 100</span>
+        </div>
+      </div>
+      <div class="hud-group resources">
+        <span title="スロット用コイン">🪙 <strong id="coin-num">30</strong></span>
+        <span title="鍛冶用素材">🪨 <strong id="mat-num">0</strong></span>
+      </div>
+      <div class="hud-group weapon-box">
+        <span class="weapon-label">⚔️ <strong id="weapon-name">錆びた短剣 +0</strong> (<span id="weapon-atk">12</span>)</span>
+        <button id="btn-forge" class="action-btn">🔨 鍛冶</button>
+      </div>
+    </header>
+
+    <!-- メインキャンバスエリア -->
+    <main id="canvas-wrap">
+      <div class="canvas-box">
+        <canvas id="gameCanvas" width="800" height="520"></canvas>
+        <div id="controls-hint">
+          移動: <strong>WASD / 矢印</strong> ｜ 攻撃: <strong>左クリック</strong> ｜ 回避: <strong>Space / 右クリック</strong> ｜ 施設: <strong>Eキー</strong>
+        </div>
+
+        <!-- モバイル用バーチャルパッド（タッチ操作時・狭い画面で表示） -->
+        <div id="mobile-controls">
+          <div id="joystick-zone">
+            <div id="joystick-base">
+              <div id="joystick-stick"></div>
+            </div>
+          </div>
+          <div id="mobile-buttons">
+            <button id="m-btn-interact" class="m-btn m-interact hidden" type="button">🎰 調べる</button>
+            <div class="m-action-row">
+              <button id="m-btn-dash" class="m-btn m-dash" type="button">💨 回避</button>
+              <button id="m-btn-attack" class="m-btn m-attack" type="button">⚔️ 攻撃</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- パッシブ一覧表示 -->
+      <aside id="passive-panel">
+        <h3>🎰 獲得パッシブ</h3>
+        <ul id="passive-list">
+          <li class="empty-msg">スロット台でパッシブを獲得しよう</li>
+        </ul>
+      </aside>
+    </main>
+
+    <!-- フィールドスロット モーダル -->
+    <div id="slot-modal" class="modal hidden">
+      <div class="modal-content">
+        <h2 id="slot-modal-title">🎰 運命のパッシブスロット</h2>
+        <p id="slot-modal-desc">コインを消費してパッシブ能力を抽選します（コスト: <span id="slot-cost">20</span>🪙）</p>
+        <div class="slot-machine">
+          <div class="reel" id="reel-0">❓</div>
+          <div class="reel" id="reel-1">❓</div>
+          <div class="reel" id="reel-2">❓</div>
+        </div>
+        <div class="hold-row">
+          <button class="hold-btn" data-idx="0" disabled>HOLD</button>
+          <button class="hold-btn" data-idx="1" disabled>HOLD</button>
+          <button class="hold-btn" data-idx="2" disabled>HOLD</button>
+        </div>
+        <p id="slot-result-text" class="result-text">リールを回してください！</p>
+        <div class="modal-actions">
+          <button id="btn-spin" class="primary-btn">スピン！ (20🪙)</button>
+          <button id="btn-reroll" class="secondary-btn" disabled>HOLDして再抽選 (15🪙)</button>
+          <button id="btn-close-slot" class="close-btn">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 鍛冶・武器強化スロット モーダル -->
+    <div id="forge-modal" class="modal hidden">
+      <div class="modal-content">
+        <h2>🔨 鍛冶場：武器強化＆エンチャント抽選</h2>
+        <div class="forge-status">
+          <p>現在の武器: <strong id="forge-weapon-name">錆びた短剣 +0</strong></p>
+          <p>基本攻撃力: <strong id="forge-weapon-atk">12</strong> → <strong id="forge-next-atk">17</strong></p>
+          <p>武器パッシブ: <span id="forge-weapon-enchants">なし</span></p>
+        </div>
+        <div class="slot-machine small">
+          <div class="reel" id="w-reel-0">⚔️</div>
+          <div class="reel" id="w-reel-1">✨</div>
+          <div class="reel" id="w-reel-2">🔥</div>
+        </div>
+        <p id="forge-result-text" class="result-text">素材を消費して武器を強化し、武器パッシブを抽選します。</p>
+        <div class="modal-actions">
+          <button id="btn-upgrade-weapon" class="primary-btn">強化＆抽選 (素材 3🪨)</button>
+          <button id="btn-craft-new" class="secondary-btn">新武器作成 (素材 6🪨)</button>
+          <button id="btn-close-forge" class="close-btn">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ゲームオーバー / クリア モーダル -->
+    <div id="end-modal" class="modal hidden">
+      <div class="modal-content">
+        <h2 id="end-title">GAME OVER</h2>
+        <p id="end-summary"></p>
+        <button id="btn-restart" class="primary-btn">もう一度ダンジョンに挑む</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
